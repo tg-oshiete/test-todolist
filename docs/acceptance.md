@@ -27,7 +27,7 @@
 - `npm run build` — production-сборка Next.js с App Router и динамическими защищёнными маршрутами.
 - `npm run check:bundle` — проверка отслеживаемых и подготовленных к Git исходников и `.next/static` на форматы Supabase secret key и JWT роли service_role.
 - `npm run test:e2e` — сценарии Chromium, реальный локальный Supabase и Mailpit. Сбой сети представляет собой намеренное прерывание ответа после записи. Проверка отсутствующей конфигурации запускает отдельный production-процесс.
-- Проверки публикации старого статического сайта и GitHub Actions фиксируются в отчёте о сдаче. Старые браузерные результаты первого задания сохранены в истории Git.
+- В GitHub Actions весь набор прошёл на чистом Ubuntu 24.04 runner с собственными Docker-контейнерами и локальной почтой. Отдельный свежий Windows-клон из GitHub прошёл npm ci, typecheck и production-сборку. Проверка Gitleaks подготовленных исходников и проверка синтаксиса workflow с actionlint также прошли. [Прогон GitHub Actions](https://github.com/tg-oshiete/test-todolist/actions/runs/46929017729)
 
 ## Ограничения
 
