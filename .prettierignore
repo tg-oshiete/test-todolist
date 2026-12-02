@@ -1,0 +1,13 @@
+node_modules
+.next
+.env*
+package-lock.json
+next-env.d.ts
+test-results
+playwright-report
+supabase/.temp
+supabase/.branches
+.qa
+app.js
+styles.css
+index.html

@@ -153,3 +153,22 @@ replaceStorage.addEventListener("click", () => {
 
 tasks.forEach(appendTask);
 updateSummary();
+
+document.querySelector("#export-tasks").addEventListener("click", () => {
+  const status = document.querySelector("#export-result");
+  try {
+    const raw = storageProblem === "corrupt" ? localStorage.getItem(STORAGE_KEY) : JSON.stringify(tasks, null, 2);
+    if (raw === null) throw new Error();
+    const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "listok-v1.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = storageProblem === "corrupt"
+      ? "Скачана исходная копия. Исправьте повреждённые записи перед импортом."
+      : "Копия подготовлена. Задачи остаются в этом браузере.";
+  } catch {
+    status.textContent = "Не удалось подготовить копию. Проверьте доступ браузера к хранилищу.";
+  }
+});

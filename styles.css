@@ -151,6 +151,9 @@ kbd {
 }
 
 .list-card { margin-top: 1.5rem; }
+.export-card { margin-top: 1.5rem; padding: 1.25rem 1.5rem; }
+.export-card p { color: var(--muted); margin: .5rem 0; }
+.export-card button { margin-top: .75rem; }
 .list-header {
   display: flex;
   align-items: center;

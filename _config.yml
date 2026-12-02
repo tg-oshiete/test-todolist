@@ -1,0 +1,21 @@
+# GitHub Pages serves the original browser-only application and its JSON exporter.
+include:
+  - index.html
+  - app.js
+  - styles.css
+exclude:
+  - AGENTS.md
+  - README.md
+  - docs
+  - src
+  - scripts
+  - tests
+  - supabase
+  - node_modules
+  - package.json
+  - package-lock.json
+  - components.json
+  - tsconfig.json
+  - "*.ts"
+  - "*.mts"
+  - "*.mjs"
