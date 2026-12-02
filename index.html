@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fb">
+  <title>Список задач · Листок</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        Листок
+      </div>
+      <span class="storage-status">
+        <span class="device-icon" aria-hidden="true"></span>
+        <span id="storage-label">Хранится в браузере</span>
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <h1>Список задач</h1>
+
+    <form id="task-form" class="entry-card card" novalidate>
+      <label for="task-input">Новая задача</label>
+      <div class="entry-controls">
+        <div class="input-wrap">
+          <input id="task-input" name="task" type="text" placeholder="Что нужно сделать?"
+                 autocomplete="off" aria-describedby="input-error" required>
+          <kbd aria-hidden="true">Enter ↵</kbd>
+        </div>
+        <button class="add-button" type="submit">
+          <span class="plus-icon" aria-hidden="true"></span>
+          Добавить
+        </button>
+      </div>
+      <p class="input-error" id="input-error" role="alert" hidden>Введите текст задачи.</p>
+    </form>
+
+    <aside id="storage-notice" class="storage-notice" aria-label="Состояние хранилища" hidden>
+      <p id="storage-message" role="alert"></p>
+      <button id="replace-storage" type="button" hidden>Заменить повреждённый список</button>
+    </aside>
+
+    <section class="list-card card" aria-labelledby="list-heading">
+      <div class="list-header">
+        <h2 id="list-heading">Мои задачи</h2>
+        <div class="progress-info">
+          <span id="progress-label" aria-live="polite" aria-atomic="true">Выполнено 0 из 0</span>
+          <span class="progress-track" aria-hidden="true"><span id="progress-fill"></span></span>
+        </div>
+      </div>
+      <ul id="task-list" aria-labelledby="list-heading"></ul>
+      <div id="empty-state" class="empty-state" hidden>
+        <div class="paper-art" aria-hidden="true">
+          <div class="notepad">
+            <i></i><i></i><i></i>
+          </div>
+          <span class="paper-check">✓</span>
+        </div>
+        <h3>Пока нет задач</h3>
+        <p>Добавьте первую задачу в поле выше.</p>
+      </div>
+      <noscript><p class="no-script">Для работы списка включите JavaScript в браузере.</p></noscript>
+    </section>
+  </main>
+
+  <template id="task-template">
+    <li class="task-row">
+      <label class="task-label">
+        <input class="task-checkbox" type="checkbox">
+        <span class="task-text"></span>
+      </label>
+      <button class="delete-task" type="button" title="Удалить задачу">
+        <span class="bin-icon" aria-hidden="true"></span>
+      </button>
+    </li>
+  </template>
+</body>
+</html>
