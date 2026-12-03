@@ -6,7 +6,7 @@ if (
   process.env.APP_URL !== "http://127.0.0.1:3000"
 )
   throw new Error(
-    "Сквозные тесты используют только локальный стенд Листка. Выполните npm run db:start и npm run env:local.",
+    "Сквозные тесты используют только локальный стенд TaskManager. Выполните npm run db:start и npm run env:local.",
   );
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -26,7 +26,7 @@ export default defineConfig({
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1 --port 3000",
     url: "http://127.0.0.1:3000/login",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 90000,
   },
 });

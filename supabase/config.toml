@@ -47,9 +47,9 @@ enable_confirmations = true
 double_confirm_changes = true
 
 [auth.email.template.confirmation]
-subject = "Подтвердите почту для Листка"
+subject = "Подтвердите почту для TaskManager"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Восстановление доступа к Листку"
+subject = "Восстановление доступа к TaskManager"
 content_path = "./supabase/templates/recovery.html"

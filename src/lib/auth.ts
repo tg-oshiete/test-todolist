@@ -31,4 +31,3 @@ export const authSchema = z.discriminatedUnion("mode", [
   }),
   z.strictObject({ mode: z.literal("logout") }),
 ]);
-export type AuthInput = z.infer<typeof authSchema>;

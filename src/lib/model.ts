@@ -1,19 +1,8 @@
 import { z } from "zod";
 
-export const STORAGE_KEY = "test-todolist.tasks.v1";
 export const PAGE_SIZE = 25;
-export const views = {
-  inbox: "Входящие",
-  today: "Сегодня",
-  upcoming: "Предстоящие",
-  all: "Все задачи",
-  done: "Выполненные",
-  search: "Поиск",
-} as const;
-export type View = keyof typeof views;
-export const priorities = { low: "Низкий", normal: "Обычный", high: "Высокий" } as const;
-export type Priority = keyof typeof priorities;
 const priority = z.enum(["low", "normal", "high"]);
+export type Priority = z.infer<typeof priority>;
 const cleanText = z
   .string()
   .refine((value) => !value.includes("\0"), "Уберите нулевой символ из текста.");
@@ -65,7 +54,6 @@ export const legacyList = z.array(legacyRecord).superRefine((records, ctx) => {
     ids.add(id);
   });
 });
-export type LegacyRecord = z.infer<typeof legacyRecord>;
 const identity = { id: z.uuid(), version: z.iso.datetime({ offset: true }) };
 export const changeSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("createTask"), id: z.uuid(), ...fields.shape }),
@@ -77,7 +65,6 @@ export const changeSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("deleteProject"), ...identity }),
   z.strictObject({ op: z.literal("import"), records: legacyList.min(1).max(100) }),
 ]);
-export type Change = z.infer<typeof changeSchema>;
 export const timeZoneCookie = "taskmanager-zone";
 export const querySchema = z.strictObject({
   view: z.enum(["inbox", "today", "upcoming", "all", "done", "search"]).default("inbox"),
@@ -99,7 +86,6 @@ export const querySchema = z.strictObject({
       }
     }, "Неизвестный часовой пояс."),
 });
-export type Query = z.infer<typeof querySchema>;
 export type TaskPage = { tasks: Task[]; projects: Project[]; hasMore: boolean; today: string };
 export function calendarDay(timeZone: string, value = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -110,23 +96,6 @@ export function calendarDay(timeZone: string, value = new Date()) {
   }).formatToParts(value);
   const component = (key: string) => parts.find((part) => part.type === key)!.value;
   return [component("year"), component("month"), component("day")].join("-");
-}
-export function displayDate(
-  date: string,
-  options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" },
-) {
-  // Format the literal calendar date in a fixed zone. Travel cannot change its day.
-  return new Intl.DateTimeFormat("ru-RU", { ...options, timeZone: "UTC" }).format(
-    new Date(date + "T12:00:00Z"),
-  );
-}
-export function taskGroups(tasks: Task[], view: View, today: string): Array<[string, Task[]]> {
-  if (view === "today")
-    return [
-      ["Просроченные", tasks.filter((t) => t.due_date! < today)],
-      ["На сегодня", tasks.filter((t) => t.due_date === today)],
-    ];
-  return [[view === "done" ? "Завершённые задачи" : "Задачи", tasks]];
 }
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   return Object.fromEntries(

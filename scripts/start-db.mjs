@@ -22,7 +22,7 @@ if (inspect().status !== 0)
     { stdio: ["ignore", "ignore", "inherit"] },
   );
 if (inspect().stdout.trim() !== "127.0.0.1")
-  throw new Error("Сеть локального Листка должна быть привязана к 127.0.0.1.");
+  throw new Error("Сеть локального TaskManager должна быть привязана к 127.0.0.1.");
 const cli = spawn(
   process.execPath,
   [join("node_modules", "supabase", "dist", "supabase.js"), "start", "--network-id", network],

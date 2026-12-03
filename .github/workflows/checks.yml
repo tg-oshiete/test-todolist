@@ -1,4 +1,4 @@
-name: Проверки Листка
+name: Проверки TaskManager
 on:
   push:
   pull_request:

@@ -63,17 +63,33 @@ test("Потерянный ответ сохраняет черновик, по�
   const title = "Проверить подтверждение записи";
   await page.getByRole("button", { name: "Создать задачу", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Название задачи").fill(title);
+  const input = dialog.getByLabel("Название задачи");
+  await input.fill("   ");
+  await input.press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText("Введите название задачи.");
+  await input.fill(title);
+  let posts = 0;
+  const release = Promise.withResolvers<void>();
   await page.route("**/api/workspace/board", async (route) => {
     if (route.request().method() !== "POST") return route.continue();
+    posts++;
     const response = await route.fetch();
     expect(response.ok()).toBe(true);
+    await release.promise;
     await route.abort("connectionreset");
   });
   const submit = dialog.getByRole("button", { name: "Создать задачу" });
-  await submit.click();
+  try {
+    await input.press("Enter");
+    await expect(input).toBeDisabled();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => posts).toBe(1);
+  } finally {
+    release.resolve();
+  }
   await expect(dialog.getByRole("alert")).toContainText("Нет связи");
-  await expect(dialog.getByLabel("Название задачи")).toHaveValue(title);
+  await expect(input).toHaveValue(title);
+  expect(posts).toBe(1);
   await page.unroute("**/api/workspace/board");
   await submit.click();
   await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();

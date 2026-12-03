@@ -9,7 +9,7 @@ import { api, app, credentials, letter } from "./helpers";
 function publicClient() {
   const config = settings();
   if (!config || config.url !== api || config.origin !== app) {
-    throw new Error("Для проверки политик нужны локальный стенд и публичный ключ Листка.");
+    throw new Error("Для проверки политик нужны локальный стенд и публичный ключ TaskManager.");
   }
   return createClient<Database>(api, config.key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

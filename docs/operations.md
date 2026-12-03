@@ -2,7 +2,7 @@
 
 ## Локальная среда
 
-Команды чистого старта, таблица файлов и порты приведены в README. `db:start` создаёт отдельную Docker-сеть с параметром привязки к loopback, поднимает только компоненты Листка и не печатает административные ключи. Для общего компьютера или недоверенной сети проверьте фактический вывод `docker port supabase_kong_listok-planner-v1`, а также порты базы и Mailpit. На проверенном Docker Desktop опубликованные порты перечислялись как wildcard, несмотря на настройку сети. Используйте локальный межсетевой экран или изолированный runner. После работы `npm run db:stop` сохраняет том базы. [Локальная разработка Supabase](https://supabase.com/docs/guides/local-development)
+Команды чистого старта, таблица файлов и порты приведены в README. `db:start` создаёт отдельную Docker-сеть с параметром привязки к loopback, поднимает компоненты локального TaskManager и не печатает административные ключи. Для общего компьютера или недоверенной сети проверьте фактический вывод `docker port supabase_kong_listok-planner-v1`, а также порты базы и Mailpit. На проверенном Docker Desktop опубликованные порты перечислялись как wildcard, несмотря на настройку сети. Используйте локальный межсетевой экран или изолированный runner. После работы `npm run db:stop` сохраняет том базы. [Локальная разработка Supabase](https://supabase.com/docs/guides/local-development)
 
 ## Настройка целевого Supabase и Vercel
 
@@ -30,7 +30,7 @@ npx supabase migration list --remote=PROJECT_REF
 
 ### Проверка опубликованной версии
 
-Отдельно проверьте схему целевого проекта: на projects, tasks и legacy_imports включена RLS, присутствуют четыре политики для authenticated, связь задач с проектами включает user_id. Для проверки используйте системные представления `pg_policies`, `pg_class.relrowsecurity` и `pg_constraint`. В чистом тестовом проекте повторите сценарии двух владельцев. Автоматический набор E2E в этом репозитории намеренно запускается только на локальном одноразовом стенде.
+Отдельно проверьте схему целевого проекта: на projects, tasks, legacy_imports и notification_preferences включена RLS, права authenticated соответствуют политикам из миграций, связь задач с проектами включает user_id. Для проверки используйте системные представления `pg_policies`, `pg_class.relrowsecurity` и `pg_constraint`. В чистом тестовом проекте повторите сценарии двух владельцев. Автоматический набор E2E в этом репозитории намеренно запускается только на локальном одноразовом стенде.
 
 С разрешённого адреса **вне команды проекта** зарегистрируйтесь по публичному URL, получите письмо, подтвердите адрес и войдите. Создайте проект и задачу, обновите страницу и войдите во втором профиле. Проверьте выход и полное восстановление пароля по доставленному письму. Зафиксируйте адрес, дату и результат без почтовых адресов, паролей и ссылок из писем. [Проверки перед выпуском Supabase](https://supabase.com/docs/guides/deployment/going-into-prod)
 
@@ -40,14 +40,14 @@ npx supabase migration list --remote=PROJECT_REF
 
 Ранее перенесённые задачи доступны в разделе «Задачи» соответствующего аккаунта. Серверный API совместимости продолжает принимать массивы записей с полями `id`, `text` и `completed` пачками до 100 записей. Сопоставление по владельцу и исходному идентификатору защищает от дублирования при повторе.
 
-Для запуска совместимой старой версии из текущего клона выполните `python -m http.server 8765 --bind 127.0.0.1` из корня. Это увидит старый локальный список только при совпадении origin. Копию исходников на момент предыдущего задания можно получить командой `git worktree add --detach ../listok-original cbbc57c`. [Старый сайт на прежнем адресе](https://tg-oshiete.github.io/test-todolist/)
+Для запуска совместимой старой версии из текущего клона скопируйте `index.html`, `app.js` и `styles.css` в отдельный пустой каталог. Запустите в нём `python -m http.server 8765 --bind 127.0.0.1`. Это увидит старый локальный список только при совпадении origin. Копию исходников на момент предыдущего задания можно получить командой `git worktree add --detach ../listok-original cbbc57c`. [Старый сайт на прежнем адресе](https://tg-oshiete.github.io/test-todolist/)
 
 ## Резервная копия и восстановление
 
-Для локального v1 ниже дана узкая копия аккаунтов email/password, их идентичностей и трёх таблиц приложения. Миграции и шаблоны хранятся в Git. После восстановления пользователи войдут заново. Архив содержит личные задачи и хеши паролей. Храните его зашифрованным вне репозитория. До выполнения команды перейдите в приватный каталог копий. Укажите новый файл с датой вместо `listok-private.dump`. Копирование из контейнера сохраняет бинарный формат в PowerShell и Bash.
+Команда сохраняет аккаунты email/password, их идентичности и четыре таблицы приложения, включая прежние настройки уведомлений. Миграции и шаблоны хранятся в Git. После восстановления пользователи войдут заново. Архив содержит личные задачи и хеши паролей. Храните его зашифрованным вне репозитория. До выполнения команды перейдите в приватный каталог копий. Укажите новый файл с датой вместо `listok-private.dump`. Копирование из контейнера сохраняет бинарный формат в PowerShell и Bash.
 
 ```sh
-docker exec supabase_db_listok-planner-v1 pg_dump -U postgres -d postgres -Fc -f /tmp/listok-private.dump --data-only --no-owner --no-acl --table=auth.users --table=auth.identities --table=public.projects --table=public.tasks --table=public.legacy_imports
+docker exec supabase_db_listok-planner-v1 pg_dump -U postgres -d postgres -Fc -f /tmp/listok-private.dump --data-only --no-owner --no-acl --table=auth.users --table=auth.identities --table=public.projects --table=public.tasks --table=public.legacy_imports --table=public.notification_preferences
 docker cp supabase_db_listok-planner-v1:/tmp/listok-private.dump listok-private.dump
 docker exec supabase_db_listok-planner-v1 rm /tmp/listok-private.dump
 ```
@@ -60,4 +60,4 @@ docker exec RESTORE_DB_CONTAINER pg_restore -U postgres -d postgres --data-only 
 docker exec RESTORE_DB_CONTAINER rm /tmp/listok-private.dump
 ```
 
-Сверьте количество строк в пяти таблицах, войдите с разрешённым тестовым аккаунтом, проверьте связь задачи с проектом и повтор импорта. Локальная репетиция прошла на двух отдельных Docker-стендах с подтверждёнными тестовыми аккаунтами. Для hosted Supabase используйте доступные на выбранном тарифе копии или официальный процесс CLI, отдельно сохраните конфигурацию Auth, SMTP, redirect URL и секреты в менеджере секретов. Проверьте восстановление в отдельном целевом проекте до объявления резервирования готовым. [Копии Supabase](https://supabase.com/docs/guides/platform/backups) · [Перенос и восстановление через CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+Сверьте количество строк в шести таблицах, войдите с разрешённым тестовым аккаунтом, проверьте связь задачи с проектом и повтор импорта. Локальная репетиция прошла на двух отдельных Docker-стендах с подтверждёнными тестовыми аккаунтами. Для hosted Supabase используйте доступные на выбранном тарифе копии или официальный процесс CLI, отдельно сохраните конфигурацию Auth, SMTP, redirect URL и секреты в менеджере секретов. Проверьте восстановление в отдельном целевом проекте до объявления резервирования готовым. [Копии Supabase](https://supabase.com/docs/guides/platform/backups) · [Перенос и восстановление через CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
