@@ -15,7 +15,7 @@ export function ConfirmLink({ configError }: { configError?: string }) {
   );
   if (source === null)
     return (
-      <section className="auth-card" role="status">
+      <section className="tm-access-card" role="status">
         Открываем ссылку из письма…
       </section>
     );
@@ -24,9 +24,9 @@ export function ConfirmLink({ configError }: { configError?: string }) {
     type = params.get("type");
   if (!token || (type !== "signup" && type !== "recovery"))
     return (
-      <section className="auth-card">
+      <section className="tm-access-card">
         <h1>Проверьте ссылку</h1>
-        <p className="muted">Откройте полную ссылку из последнего письма.</p>
+        <p className="tm-access-description">Откройте полную ссылку из последнего письма.</p>
         <Link className="text-link" href="/forgot">
           Запросить восстановление
         </Link>

@@ -33,6 +33,14 @@ export function postJson<T>(url: string, body: unknown, headers: Record<string, 
     body: JSON.stringify(body),
   });
 }
+export async function signOut(userId: string) {
+  const { location } = await postJson<{ location: string }>(
+    "/api/auth",
+    { mode: "logout" },
+    { "X-Listok-Account": userId },
+  );
+  window.location.replace(location);
+}
 export function errorText(error: unknown) {
   return error instanceof Error
     ? error.message

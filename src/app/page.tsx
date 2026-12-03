@@ -1,101 +1,90 @@
 import Link from "next/link";
-import { CalendarDays, FolderOpen, Layers2 } from "lucide-react";
-import { Brand } from "@/components/brand";
+import { redirect } from "next/navigation";
+import { ArrowRight, CalendarDays, FolderOpen, ListPlus } from "lucide-react";
+import { ManagerBrand } from "@/components/taskmanager/brand";
 import { ThemeToggle } from "@/components/theme";
-import { Button } from "@/components/ui/button";
-import { PaperExample } from "@/components/paper-example";
-export default function Home() {
+import { TaskPreview } from "@/components/task-preview";
+import { identify, Problem } from "@/lib/server";
+
+function PublicHome() {
   return (
-    <div className="landing" id="top">
-      <header className="site-header">
-        <div className="header-inner">
-          <Brand />
-          <nav className="site-nav" aria-label="О продукте">
-            <a href="#example">Пример списка</a>
-            <a href="#features">Возможности</a>
-          </nav>
-          <div className="header-actions">
-            <ThemeToggle />
-            <Link className="login-link" href="/login">
-              Войти
-            </Link>
-            <Button asChild size="sm">
-              <Link href="/signup">Регистрация</Link>
-            </Button>
-          </div>
+    <div className="tm-app tm-home">
+      <header className="tm-access-header tm-home-header">
+        <ManagerBrand href="/" />
+        <nav className="tm-home-nav" aria-label="О продукте">
+          <a href="#example">Пример списка</a>
+          <a href="#features">Возможности</a>
+        </nav>
+        <div className="tm-home-actions">
+          <ThemeToggle />
+          <Link className="c-secondary" href="/login">
+            Войти
+          </Link>
         </div>
       </header>
-      <main>
-        <section className="hero">
-          <div className="hero-inner">
-            <div className="hero-copy">
-              <p className="eyebrow">
-                <span className="short-rule" />
-                Личный планировщик задач
-              </p>
-              <h1>
-                Дела на своих
-                <br />
-                <em>местах.</em>
-              </h1>
-              <p className="hero-description">
-                Соберите задачи, сроки и небольшие проекты в одном месте. Спланируйте день и
-                возвращайтесь к своему списку с любого устройства.
-              </p>
-              <div className="hero-actions">
-                <Button asChild>
-                  <Link href="/signup">Создать аккаунт</Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <a href="#example">Открыть пример</a>
-                </Button>
-              </div>
-            </div>
-            <PaperExample />
-          </div>
-        </section>
-        <section className="features" id="features">
-          <div className="section-lead">
-            <p className="eyebrow">
-              <span className="short-rule" />
-              Возможности
+      <main className="tm-home-main">
+        <section className="tm-home-hero" aria-labelledby="home-title">
+          <div className="tm-home-copy">
+            <p className="tm-home-kicker">Личный планировщик задач</p>
+            <h1 id="home-title">
+              Дела на своих <span>местах.</span>
+            </h1>
+            <p className="tm-home-description">
+              Соберите задачи, сроки и проекты в одном месте. Спланируйте день и возвращайтесь к
+              своему списку с любого устройства.
             </p>
-            <h2>Порядок в повседневных делах</h2>
+            <div className="tm-home-actions">
+              <Link className="c-primary" href="/signup">
+                Создать аккаунт <ArrowRight size={17} />
+              </Link>
+              <Link className="c-secondary" href="/app">
+                Открыть задачи
+              </Link>
+            </div>
           </div>
-          <div className="feature-grid">
-            <article>
-              <div className="feature-symbol">
-                <Layers2 size={26} strokeWidth={1.5} />
-              </div>
-              <h3>Записать на ходу</h3>
-              <p>Достаточно названия и клавиши Enter. Описание и детали можно добавить позже.</p>
-            </article>
-            <article>
-              <div className="feature-symbol">
-                <CalendarDays size={26} strokeWidth={1.5} />
-              </div>
-              <h3>Выбрать главное</h3>
-              <p>
-                Сроки и приоритеты помогают собрать план на сегодня и увидеть просроченные задачи.
-              </p>
-            </article>
-            <article>
-              <div className="feature-symbol">
-                <FolderOpen size={26} strokeWidth={1.5} />
-              </div>
-              <h3>Собрать в проект</h3>
-              <p>Храните связанные задачи рядом. Поиск найдёт нужную по названию или описанию.</p>
-            </article>
+          <TaskPreview />
+        </section>
+        <section id="features" className="tm-home-features" aria-labelledby="features-title">
+          <h2 id="features-title">Возможности</h2>
+          <div className="tm-feature-grid">
+            {[
+              {
+                Icon: ListPlus,
+                title: "Быстрый ввод",
+                text: "Запишите задачу одной строкой. Описание и чек-лист можно добавить позже.",
+              },
+              {
+                Icon: CalendarDays,
+                title: "Сроки и напоминания",
+                text: "Смотрите задачи на сегодня и выбирайте, о каких сроках напомнить.",
+              },
+              {
+                Icon: FolderOpen,
+                title: "Доски проектов",
+                text: "Соберите связанные задачи на одной доске и следите за прогрессом проекта.",
+              },
+            ].map(({ Icon, title, text }) => (
+              <article key={title} className="c-panel">
+                <span className="c-project-symbol" aria-hidden="true">
+                  <Icon size={20} />
+                </span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
+            ))}
           </div>
         </section>
       </main>
-      <footer className="landing-foot">
-        <Brand />
-        <p>Личный планировщик задач</p>
-        <Link className="text-link" href="/login">
-          Войти в свой список
-        </Link>
-      </footer>
     </div>
   );
+}
+
+export default async function Home() {
+  try {
+    await identify();
+  } catch (e) {
+    if (e instanceof Problem && (e.status === 401 || e.status === 503)) return <PublicHome />;
+    throw e;
+  }
+  redirect("/app");
 }

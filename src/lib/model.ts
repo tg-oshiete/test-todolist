@@ -78,6 +78,7 @@ export const changeSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("import"), records: legacyList.min(1).max(100) }),
 ]);
 export type Change = z.infer<typeof changeSchema>;
+export const timeZoneCookie = "taskmanager-zone";
 export const querySchema = z.strictObject({
   view: z.enum(["inbox", "today", "upcoming", "all", "done", "search"]).default("inbox"),
   q: cleanText

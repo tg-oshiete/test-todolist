@@ -5,7 +5,7 @@ import { StatusScreen } from "./status-screen";
 export async function Protected({
   children,
 }: {
-  children: (email: string, userId: string) => React.ReactNode;
+  children: (session: Awaited<ReturnType<typeof identify>>) => React.ReactNode;
 }) {
   let session;
   try {
@@ -27,5 +27,5 @@ export async function Protected({
       </StatusScreen>
     );
   }
-  return children(session.email, session.userId);
+  return children(session);
 }

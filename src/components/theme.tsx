@@ -1,19 +1,18 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
-import { Button } from "./ui/button";
 function subscribe(update: () => void) {
+  const media = matchMedia("(prefers-color-scheme: dark)");
   const changed = () => {
+    let saved: string | null = null;
     try {
-      const t = localStorage.getItem("listok.theme");
-      document.documentElement.dataset.theme =
-        t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
-          ? "dark"
-          : "light";
+      saved = localStorage.getItem("listok.theme");
     } catch {}
+    document.documentElement.dataset.theme =
+      saved === "dark" || (saved !== "light" && media.matches) ? "dark" : "light";
     update();
   };
-  const media = matchMedia("(prefers-color-scheme: dark)");
+  if (!document.documentElement.dataset.theme) changed();
   media.addEventListener("change", changed);
   window.addEventListener("storage", changed);
   window.addEventListener("listok-theme", update);
@@ -30,22 +29,23 @@ export function ThemeToggle() {
     () => false,
   );
   const label = dark ? "Включить светлую тему" : "Включить тёмную тему";
+  const toggle = () => {
+    const next = dark ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("listok.theme", next);
+    } catch {}
+    window.dispatchEvent(new Event("listok-theme"));
+  };
   return (
-    <Button
-      variant="ghost"
-      size="icon"
+    <button
+      type="button"
+      className="c-icon-button c-theme-toggle"
       aria-label={label}
       title={label}
-      onClick={() => {
-        const next = dark ? "light" : "dark";
-        document.documentElement.dataset.theme = next;
-        try {
-          localStorage.setItem("listok.theme", next);
-        } catch {}
-        window.dispatchEvent(new Event("listok-theme"));
-      }}
+      onClick={toggle}
     >
-      {dark ? <Sun size={19} /> : <Moon size={18} />}
-    </Button>
+      {dark ? <Sun size={21} /> : <Moon size={21} />}
+    </button>
   );
 }

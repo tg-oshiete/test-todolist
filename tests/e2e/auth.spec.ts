@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { signup, login, letter, credentials, app } from "./helpers";
+import { signup, login, letter, credentials, app, expectOverview } from "./helpers";
 test("Выход закрывает приложение, письмо восстановления меняет действующий пароль", async ({
   page,
 }) => {
   const account = await signup(page);
+  await page.getByRole("button", { name: "Меню профиля" }).click();
   await page.getByRole("button", { name: "Выйти", exact: true }).click();
   await expect(page.getByRole("heading", { name: "С возвращением" })).toBeVisible();
   await page.goto("/app");
@@ -21,6 +22,7 @@ test("Выход закрывает приложение, письмо восс�
   await page.getByLabel("Новый пароль", { exact: true }).fill(next);
   await page.getByRole("button", { name: "Сохранить пароль" }).click();
   await expect(page.getByText("Новый пароль сохранён.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Меню профиля" }).click();
   await page.getByRole("button", { name: "Выйти", exact: true }).click();
   await page.getByLabel("Электронная почта").fill(account.email);
   await page.getByLabel("Пароль", { exact: true }).fill(account.password);
@@ -35,7 +37,7 @@ test("Просроченная ссылка показывает путь вос
   await page.getByRole("link", { name: "Новое письмо" }).click();
   await expect(page).toHaveURL(/\/forgot$/);
 });
-test("Неподтверждённый пользователь запрашивает повторное письмо и открывает список", async ({
+test("Неподтверждённый пользователь запрашивает повторное письмо и открывает обзор", async ({
   page,
 }) => {
   const account = credentials();
@@ -62,5 +64,5 @@ test("Неподтверждённый пользователь запрашив
   expect(new URL(next).search).toBe("");
   await page.goto(next);
   await page.getByRole("button", { name: "Подтвердить почту" }).click();
-  await expect(page.getByRole("heading", { name: "Входящие", exact: true })).toBeVisible();
+  await expectOverview(page);
 });

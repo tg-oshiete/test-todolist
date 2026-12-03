@@ -39,12 +39,22 @@ export async function letter(email: string, type: "signup" | "recovery", previou
     .toBe(true);
   return link;
 }
+export async function expectOverview(page: Page) {
+  await expect(page.getByRole("heading", { name: "Обзор", exact: true })).toBeVisible();
+}
+export async function createTask(page: Page, title: string) {
+  await page.getByRole("button", { name: "Создать задачу", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Название задачи").fill(title);
+  await dialog.getByRole("button", { name: "Создать задачу", exact: true }).click();
+  await expect(page.getByRole("heading", { name: title, exact: true, level: 1 })).toBeVisible();
+}
 export async function login(page: Page, account: ReturnType<typeof credentials>) {
   await page.goto("/login");
   await page.getByLabel("Электронная почта").fill(account.email);
   await page.getByLabel("Пароль", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Войти", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Входящие", exact: true })).toBeVisible();
+  await expectOverview(page);
 }
 export async function signup(page: Page) {
   const account = credentials();
@@ -55,6 +65,6 @@ export async function signup(page: Page) {
   await expect(page.getByRole("heading", { name: "Проверьте почту" })).toBeVisible();
   await page.goto(await letter(account.email, "signup"));
   await page.getByRole("button", { name: "Подтвердить почту" }).click();
-  await expect(page.getByRole("heading", { name: "Входящие", exact: true })).toBeVisible();
+  await expectOverview(page);
   return account;
 }

@@ -70,7 +70,8 @@ test("База фильтрует весь набор до пагинации и
   ]);
   expect((await get("view=upcoming")).tasks.map((t) => t.title)).toEqual(["Завтра"]);
   expect((await get("view=inbox")).tasks.every((t) => !t.project_id)).toBe(true);
-  await page.goto("/app?view=search&q=" + encodeURIComponent("100%_готово*"));
+  await page.goto("/app/tasks");
+  await page.getByRole("searchbox", { name: "Поиск задач" }).fill("100%_готово*");
   const title = page.getByText("<b>🌿 план</b>", { exact: true });
   await expect(title).toBeVisible();
   expect(await title.locator("*").count()).toBe(0);

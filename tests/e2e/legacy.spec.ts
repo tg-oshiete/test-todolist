@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
-import { signup } from "./helpers";
-test("Прежний сайт экспортирует свой JSON, новый origin переносит его в аккаунт", async ({
+import { signup, app } from "./helpers";
+test("Экспорт прежнего сайта совместим с API, задачи доступны в новом списке", async ({
   page,
   context,
 }) => {
@@ -35,15 +35,15 @@ test("Прежний сайт экспортирует свой JSON, новый
     const file = await (await download).path();
     if (!file) throw new Error("Файл не получен.");
     await signup(page);
-    await page.getByRole("button", { name: "Перенести старый список" }).click();
-    await page.getByRole("button", { name: "Найти в этом браузере" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "не найден" })).toBeVisible();
-    await page.getByLabel("Файл старого списка").setInputFiles(file);
-    await page.getByRole("button", { name: "Импортировать" }).click();
-    await expect(page.getByText("Добавлено: 1. Уже перенесено ранее: 0.")).toBeVisible();
-    await page.getByRole("button", { name: "Закрыть", exact: true }).click();
-    await page.getByRole("button", { name: "Выполненные", exact: true }).click();
-    await expect(page.getByText("Из прежнего Листка", { exact: true })).toBeVisible();
+    const records = JSON.parse(await readFile(file, "utf8"));
+    const imported = await page.request.post("/api/workspace", {
+      headers: { Origin: app },
+      data: { op: "import", records },
+    });
+    expect(imported.ok()).toBe(true);
+    await page.goto("/app/tasks");
+    await page.getByRole("combobox", { name: "Статус" }).selectOption("done");
+    await expect(page.getByRole("link", { name: "Из прежнего Листка" })).toBeVisible();
     expect(await tab.evaluate(() => localStorage.getItem("test-todolist.tasks.v1"))).toBe(original);
   } finally {
     old.closeAllConnections();

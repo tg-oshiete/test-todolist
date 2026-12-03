@@ -63,8 +63,14 @@ export async function identify(writable = false, expected?: string | null) {
 }
 export async function readPost(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin !== new URL(request.url).origin && (!origin || origin !== settings()?.origin))
-    throw new Problem(403, "Откройте форму на сайте Листка.");
+  const url = new URL(request.url);
+  // Next can use an internal hostname for request.url. The browser uses the actual Host.
+  const host = request.headers.get("host") ?? url.host;
+  if (
+    !origin ||
+    (origin !== settings()?.origin && origin !== url.protocol + "//" + host.toLowerCase())
+  )
+    throw new Problem(403, "Откройте форму на сайте TaskManager.");
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
     throw new Problem(415, "Неверный формат запроса.");
   const reader = request.body?.getReader();

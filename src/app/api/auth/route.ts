@@ -52,9 +52,14 @@ export async function POST(request: Request) {
         break;
       }
       case "logout": {
-        const { db: session } = await identify(true, request.headers.get("x-listok-account"));
-        ({ error } = await session.auth.signOut({ scope: "local" }));
         location = "/login?notice=logout";
+        try {
+          const { db: session } = await identify(true, request.headers.get("x-listok-account"));
+          ({ error } = await session.auth.signOut({ scope: "local" }));
+          if (error?.name === "AuthSessionMissingError") error = null;
+        } catch (e) {
+          if (!(e instanceof Problem && e.status === 401)) throw e;
+        }
         break;
       }
     }

@@ -45,6 +45,12 @@ test("Запуск без настроек показывает причину �
         { timeout: 20000 },
       )
       .toBe(200);
+    // This preview port differs from the app's usual public origin.
+    const sameOrigin = await page.request.post(base + "/api/auth", {
+      headers: { Origin: base },
+      data: {},
+    });
+    expect(sameOrigin.status()).toBe(422);
     await page.goto(base + "/signup");
     await expect(
       page.getByRole("alert").filter({ hasText: "не подключён к базе данных" }),

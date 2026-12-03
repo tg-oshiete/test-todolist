@@ -1,5 +1,4 @@
-import { Brand } from "./brand";
-import { ThemeToggle } from "./theme";
+import { AccessShell } from "./access-shell";
 import { AuthForm, type FormMode } from "./auth-form";
 import { settings, configMessage } from "@/lib/config";
 export function AuthScreen(props: {
@@ -10,16 +9,8 @@ export function AuthScreen(props: {
   userId?: string;
 }) {
   return (
-    <div className="access-page">
-      <header className="site-header">
-        <div className="header-inner">
-          <Brand />
-          <ThemeToggle />
-        </div>
-      </header>
-      <main className="access-main">
-        <AuthForm {...props} configError={settings() ? undefined : configMessage} />
-      </main>
-    </div>
+    <AccessShell>
+      <AuthForm {...props} configError={settings() ? undefined : configMessage} />
+    </AccessShell>
   );
 }

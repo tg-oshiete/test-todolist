@@ -19,9 +19,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      notification_preferences: {
+        Row: {
+          enabled: boolean;
+          kind: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled: boolean;
+          kind: string;
+          user_id?: string;
+        };
+        Update: {
+          enabled?: boolean;
+          kind?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       projects: {
         Row: {
           created_at: string;
+          description: string;
+          due_date: string | null;
           id: string;
           name: string;
           updated_at: string;
@@ -30,6 +51,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          description?: string;
+          due_date?: string | null;
           id?: string;
           name: string;
           updated_at?: string;
@@ -37,6 +60,8 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          description?: string;
+          due_date?: string | null;
           id?: string;
           name?: string;
           updated_at?: string;
@@ -46,6 +71,10 @@ export type Database = {
       };
       tasks: {
         Row: {
+          acceptance: string;
+          assigned: boolean;
+          checklist: NonNullable<Json>;
+          comments: NonNullable<Json>;
           completed_at: string | null;
           created_at: string;
           description: string;
@@ -53,12 +82,19 @@ export type Database = {
           id: string;
           priority: Database["public"]["Enums"]["task_priority"];
           project_id: string | null;
+          stage: string;
+          tag: string;
+          task_number: number;
           title: string;
           updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          acceptance?: string;
+          assigned?: boolean;
+          checklist?: NonNullable<Json>;
+          comments?: NonNullable<Json>;
           completed_at?: string | null;
           created_at?: string;
           description?: string;
@@ -66,11 +102,18 @@ export type Database = {
           id?: string;
           priority?: Database["public"]["Enums"]["task_priority"];
           project_id?: string | null;
+          stage?: string;
+          tag?: string;
+          task_number?: never;
           title: string;
           updated_at?: string;
           user_id?: string;
         };
         Update: {
+          acceptance?: string;
+          assigned?: boolean;
+          checklist?: NonNullable<Json>;
+          comments?: NonNullable<Json>;
           completed_at?: string | null;
           created_at?: string;
           description?: string;
@@ -78,6 +121,9 @@ export type Database = {
           id?: string;
           priority?: Database["public"]["Enums"]["task_priority"];
           project_id?: string | null;
+          stage?: string;
+          tag?: string;
+          task_number?: never;
           title?: string;
           updated_at?: string;
           user_id?: string;
@@ -108,6 +154,10 @@ export type Database = {
           p_view: string;
         };
         Returns: {
+          acceptance: string;
+          assigned: boolean;
+          checklist: NonNullable<Json>;
+          comments: NonNullable<Json>;
           completed_at: string | null;
           created_at: string;
           description: string;
@@ -115,6 +165,9 @@ export type Database = {
           id: string;
           priority: Database["public"]["Enums"]["task_priority"];
           project_id: string | null;
+          stage: string;
+          tag: string;
+          task_number: number;
           title: string;
           updated_at: string;
           user_id: string;

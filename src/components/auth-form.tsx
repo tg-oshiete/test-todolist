@@ -1,20 +1,19 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { LoaderCircle, MailCheck } from "lucide-react";
+import { ArrowRight, KeyRound, LoaderCircle, MailCheck } from "lucide-react";
 import { authSchema, type AuthMode } from "@/lib/auth";
 import { errorText, postJson, RequestError } from "@/lib/http";
 import { fieldErrors } from "@/lib/model";
-import { Button } from "./ui/button";
 export const authCopy = {
   login: {
     title: "С возвращением",
-    description: "Войдите, чтобы продолжить работу со своими задачами.",
+    description: "",
     button: "Войти",
   },
   signup: {
     title: "Создайте аккаунт",
-    description: "Укажите почту и пароль для вашего личного списка.",
+    description: "Укажите почту и пароль, чтобы сохранить свои задачи и проекты.",
     button: "Создать аккаунт",
   },
   forgot: {
@@ -29,7 +28,7 @@ export const authCopy = {
   },
   password: {
     title: "Новый пароль",
-    description: "Выберите пароль, с которым будете входить в Листок.",
+    description: "Выберите пароль для входа в TaskManager.",
     button: "Сохранить пароль",
   },
   confirm: {
@@ -67,6 +66,7 @@ export function AuthForm({
         button: "Продолжить восстановление",
       }
     : authCopy[mode];
+  const Icon = done || mode === "confirm" || mode === "resend" ? MailCheck : KeyRound;
   const hasEmail = ["signup", "login", "forgot", "resend"].includes(mode);
   const hasPassword = ["signup", "login", "password"].includes(mode);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -109,13 +109,16 @@ export function AuthForm({
     }
   }
   return (
-    <section className="auth-card">
-      <div className="eyebrow">
-        <span className="short-rule" />
-        Личный планировщик
-      </div>
+    <section className="tm-access-card">
+      {mode !== "login" && mode !== "signup" && (
+        <span className="tm-access-symbol" aria-hidden="true">
+          <Icon size={24} />
+        </span>
+      )}
       <h1>{done ? "Проверьте почту" : copy.title}</h1>
-      <p className="muted">{done || copy.description}</p>
+      {(done || copy.description) && (
+        <p className="tm-access-description">{done || copy.description}</p>
+      )}
       {notice && (
         <p className="notice" role="status">
           {notice}
@@ -195,10 +198,15 @@ export function AuthForm({
               )}
             </p>
           )}
-          <Button type="submit" className="wide" disabled={busy || !!configError}>
+          <button
+            type="submit"
+            className="c-primary tm-access-submit"
+            disabled={busy || !!configError}
+          >
             {busy && <LoaderCircle className="spin" size={17} />}{" "}
             {busy ? "Подождите…" : copy.button}
-          </Button>
+            {!busy && <ArrowRight size={17} />}
+          </button>
         </form>
       )}
       {!done && (

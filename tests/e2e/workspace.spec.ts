@@ -1,15 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
-import { app, login, signup } from "./helpers";
+import { randomUUID } from "node:crypto";
+import { app, createTask, login, signup } from "./helpers";
 
 type TestAccount = Awaited<ReturnType<typeof signup>>;
 let account: TestAccount;
 
 test.beforeAll(async ({ browser }) => {
-  const registration = await browser.newPage({ baseURL: app });
+  const page = await browser.newPage({ baseURL: app });
   try {
-    account = await signup(registration);
+    account = await signup(page);
   } finally {
-    await registration.close();
+    await page.close();
   }
 });
 
@@ -17,256 +18,166 @@ test.beforeEach(async ({ page }) => {
   await login(page, account);
 });
 
-function openTask(page: Page, title: string) {
-  return page.getByRole("button", { name: "Открыть задачу: " + title, exact: true });
+function section(page: Page, name: string) {
+  return page
+    .getByRole("navigation", { name: "Основная навигация" })
+    .getByRole("link", { name, exact: true });
 }
 
-async function addTask(page: Page, title: string) {
-  const input = page.getByRole("textbox", { name: "Новая задача" });
-  await input.fill(title);
-  await input.press("Enter");
-  await expect(openTask(page, title)).toBeVisible();
-}
-
-async function visitView(page: Page, name: string) {
-  const menu = page.getByRole("button", { name: "Открыть навигацию" });
-  if (await menu.isVisible()) await menu.click();
-  await page
-    .getByRole("navigation", { name: "Разделы задач" })
-    .getByRole("button", { name, exact: true })
-    .click();
-  await expect(page.getByRole("heading", { name, exact: true, level: 1 })).toBeVisible();
-}
-
-test("Проект, поиск по описанию, смена срока, выполнение и удаление задачи", async ({ page }) => {
-  const project = "Отпуск";
-  const renamed = "План отпуска";
-  const title = "Выбрать поезд";
-  const updated = "Выбрать билеты 🚆";
+test("Задача без проекта в обзоре, редактирование описания и поиск по нему", async ({ page }) => {
+  const title = "Выбрать билеты 🚆";
   const description = "Проверить наличие мест в тихом вагоне.";
-  await page.getByRole("button", { name: "Создать проект", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Название проекта").fill(project);
-  await dialog.getByRole("button", { name: "Создать проект" }).click();
-  await expect(page.getByRole("heading", { name: project, level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Настройки проекта" }).click();
-  await dialog.getByLabel("Название проекта").fill(renamed);
-  await dialog.getByRole("button", { name: "Сохранить" }).click();
-  await expect(page.getByRole("heading", { name: renamed, level: 1 })).toBeVisible();
-
-  await addTask(page, title);
-  await openTask(page, title).click();
-  await dialog.getByLabel("Название задачи").fill(updated);
-  await dialog.getByLabel("Описание").fill(description);
-  await dialog.getByLabel("Приоритет").selectOption({ label: "Высокий" });
-  await dialog.getByLabel("Срок").fill("2001-03-14");
-  await dialog.getByRole("button", { name: "Сохранить" }).click();
-  await visitView(page, "Сегодня");
-  await expect(page.getByRole("heading", { name: "Просроченные" })).toBeVisible();
-  await expect(openTask(page, updated)).toContainText("Высокий");
-  await openTask(page, updated).click();
-  await expect(dialog.getByLabel("Описание")).toHaveValue(description);
-  await dialog.getByLabel("Срок").fill("2095-04-15");
-  await dialog.getByRole("button", { name: "Сохранить" }).click();
-  await expect(openTask(page, updated)).toHaveCount(0);
-  await visitView(page, "Предстоящие");
-  await expect(openTask(page, updated)).toBeVisible();
-
-  const search = page.getByRole("textbox", { name: "Поиск по всем задачам" });
-  await search.fill("тихом вагоне");
-  await search.press("Enter");
-  await expect(page.getByRole("heading", { name: "Поиск", level: 1 })).toBeVisible();
-  await expect(openTask(page, updated)).toBeVisible();
-  await page.getByRole("button", { name: "Фильтры" }).click();
-  await page.getByRole("combobox", { name: "Проект" }).selectOption({ label: renamed });
-  await page.getByRole("combobox", { name: "Приоритет" }).selectOption({ label: "Низкий" });
-  await expect(page.getByRole("heading", { name: "Ничего не найдено" })).toBeVisible();
-  await page.getByRole("combobox", { name: "Приоритет" }).selectOption({ label: "Высокий" });
-  await expect(openTask(page, updated)).toBeVisible();
-  await page.getByRole("checkbox", { name: "Завершить: " + updated }).click();
-  await visitView(page, "Выполненные");
-  const restore = page.getByRole("checkbox", { name: "Вернуть в работу: " + updated });
-  await expect(restore).toBeChecked();
-  await restore.press("Space");
-  await expect(openTask(page, updated)).toHaveCount(0);
-  await page
-    .getByRole("navigation", { name: "Мои проекты" })
-    .getByRole("button", { name: renamed })
-    .click();
-  await expect(openTask(page, updated)).toBeVisible();
-  await page.getByRole("button", { name: "Настройки проекта" }).click();
-  await dialog.getByRole("button", { name: "Удалить проект" }).click();
-  await expect(dialog).toContainText("перейдут во «Входящие»");
-  await dialog.getByRole("button", { name: "Подтвердить удаление" }).click();
-  await expect(page.getByRole("heading", { name: "Входящие", level: 1 })).toBeVisible();
-  await expect(openTask(page, updated)).toBeVisible();
-  await openTask(page, updated).click();
-  await expect(dialog.getByLabel("Срок")).toHaveValue("2095-04-15");
-  await expect(dialog.getByLabel("Приоритет")).toHaveValue("high");
-  await expect(dialog.getByLabel("Проект")).toHaveValue("");
-  await dialog.getByRole("button", { name: "Удалить", exact: true }).click();
-  await dialog.getByRole("button", { name: "Отмена" }).click();
-  await expect(dialog.getByLabel("Название задачи")).toHaveValue(updated);
-  await dialog.getByRole("button", { name: "Удалить", exact: true }).click();
-  await dialog.getByRole("button", { name: "Подтвердить удаление" }).click();
-  await expect(dialog).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("region", { name: "Список задач" })).toHaveAttribute(
-    "aria-busy",
-    "false",
-  );
-  await expect(openTask(page, updated)).toHaveCount(0);
+  await createTask(page, title);
+  const edit = page.getByRole("button", { name: "Редактировать описание" });
+  await edit.click();
+  const text = page.getByRole("textbox", { name: "Описание", exact: true });
+  await text.fill(description);
+  await text.press("Control+Enter");
+  await expect(edit).toHaveText(description);
+  const today = (await (await page.request.get("/api/workspace/board?zone=Europe%2FMoscow")).json())
+    .today;
+  await page.getByRole("button", { name: "Изменить срок" }).click();
+  await page.getByLabel("Срок задачи").fill(today);
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Изменить срок" })).toContainText("Сегодня");
+  await section(page, "Обзор").click();
+  const row = page.locator(".c-today-item").filter({ hasText: title });
+  await expect(row.getByRole("link", { name: title })).toBeVisible();
+  await expect(row.locator(".c-today-sub")).toHaveText("К выполнению");
+  await page.locator(".c-projects h2").getByRole("link", { name: "Проекты" }).click();
+  await expect(page).toHaveURL(app + "/app/projects");
+  await section(page, "Задачи").click();
+  await page.getByRole("searchbox", { name: "Поиск задач" }).fill("тихом вагоне");
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  const complete = page.getByRole("button", { name: "Завершить: " + title, exact: true });
+  await complete.click();
+  await page.getByRole("combobox", { name: "Статус" }).selectOption("done");
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await page.getByRole("button", { name: "Вернуть в работу: " + title }).click();
+  await expect(page.getByText("Задачи не найдены")).toBeVisible();
 });
 
 test("Потерянный ответ сохраняет черновик, повторная отправка создаёт ровно одну задачу", async ({
   page,
 }) => {
   const title = "Проверить подтверждение записи";
-  const input = page.getByRole("textbox", { name: "Новая задача" });
-  await addTask(page, "Предыдущая сохранённая задача");
-  await expect(page.getByText("Задача добавлена.", { exact: true })).toBeVisible();
-  await input.fill(title);
-  let committed = false;
-  await page.route("**/api/workspace", async (route) => {
-    if (route.request().method() !== "POST" || route.request().postDataJSON().op !== "createTask") {
-      await route.continue();
-      return;
-    }
+  await page.getByRole("button", { name: "Создать задачу", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Название задачи").fill(title);
+  await page.route("**/api/workspace/board", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
     const response = await route.fetch();
-    committed = response.ok();
+    expect(response.ok()).toBe(true);
     await route.abort("connectionreset");
   });
-  await input.press("Enter");
-  await expect(
-    page.getByRole("alert").filter({ hasText: /связи|соединение|подключение/i }),
-  ).toBeVisible();
-  expect(committed).toBe(true);
-  await expect(input).toHaveValue(title);
-  await expect(page.getByText("Задача добавлена.", { exact: true })).toHaveCount(0);
-  await page.unroute("**/api/workspace");
-  await input.press("Enter");
-  await expect(input).toHaveValue("");
-  await expect(openTask(page, title)).toHaveCount(1);
-  await page.reload();
-  await expect(openTask(page, title)).toHaveCount(1);
+  const submit = dialog.getByRole("button", { name: "Создать задачу" });
+  await submit.click();
+  await expect(dialog.getByRole("alert")).toContainText("Нет связи");
+  await expect(dialog.getByLabel("Название задачи")).toHaveValue(title);
+  await page.unroute("**/api/workspace/board");
+  await submit.click();
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await section(page, "Задачи").click();
+  await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(1);
 });
 
-test("360 px, клавиатура, проверка ввода и возврат фокуса из диалога", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 780 });
-  const menu = page.getByRole("button", { name: "Открыть навигацию" });
-  await menu.focus();
-  await page.keyboard.press("Enter");
-  const nav = page.getByRole("dialog", { name: "Навигация" });
-  await expect(nav).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeFocused();
-  const input = page.getByRole("textbox", { name: "Новая задача" });
-  await input.fill("   ");
-  await input.press("Enter");
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByText("Введите название задачи.", { exact: true })).toBeVisible();
-  await input.fill("я".repeat(201));
-  await input.press("Enter");
-  await expect(page.getByText("Допустимо до 200 символов.", { exact: true })).toBeVisible();
-  const title = "<b>буквальный текст</b> " + "🌿".repeat(171);
-  await addTask(page, title);
-  const opener = openTask(page, title);
-  await opener.focus();
-  await page.keyboard.press("Enter");
-  const editor = page.getByRole("dialog", { name: "Детали задачи" });
-  await expect(editor.getByLabel("Название задачи")).toBeFocused();
-  await expect(editor.getByLabel("Название задачи")).toHaveValue(title);
-  await page.keyboard.press("Shift+Tab");
-  await expect(editor.getByRole("button", { name: "Закрыть окно" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(editor.getByLabel("Название задачи")).toBeFocused();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
+test("Название и свойства задачи помещаются на телефоне в списке и сетке", async ({ page }) => {
+  const title = "Небольшой маршрут по городу " + "длинноеназвание".repeat(7);
+  const label = "Эскизы".repeat(10);
+  const project = randomUUID();
+  const result = await page.request.post("/api/workspace/board", {
+    headers: { Origin: app },
+    data: { op: "createProject", id: project, fields: { name: label, due: null, description: "" } },
+  });
+  expect(result.ok()).toBe(true);
+  await page.goto("/app/projects/" + project);
+  await createTask(page, title);
+  await page.getByRole("button", { name: "Изменить срок" }).click();
+  await page.getByRole("button", { name: "Без срока", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Изменить срок" })).toHaveText("Без срока");
+  await section(page, "Задачи").click();
+  const search = page.getByRole("searchbox", { name: "Поиск задач" });
+  await search.fill("Небольшой маршрут");
+  for (const width of [320, 360, 390, 650, 768, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    if (width === 320) {
+      const filters = page.getByRole("button", { name: "Фильтры", exact: true });
+      await filters.click();
+      await page.getByRole("combobox", { name: "Проект", exact: true }).selectOption(project);
+      await page.getByRole("button", { name: /Фильтры/ }).click();
+      await expect(page.getByRole("combobox", { name: "Проект", exact: true })).toBeHidden();
+    }
+    for (const mode of ["Список", "Сетка"]) {
+      const toggle = page.getByRole("button", { name: mode, exact: true });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "true");
+      await expect(search).toHaveValue("Небольшой маршрут");
+      const item = mode === "Список" ? page.locator("tbody tr") : page.locator(".c-task-tile");
+      await expect(item).toHaveCount(1);
+      const link = item.getByRole("link", { name: title, exact: true });
+      await expect(link).toBeVisible();
+      await expect(item.getByRole("link", { name: label })).toBeVisible();
+      await expect(item).toContainText("Средний");
+      await expect(item).toContainText("Без срока");
+      for (const node of [item, link, item.getByRole("link", { name: label })]) {
+        const rect = (await node.boundingBox())!;
+        expect(rect.x).toBeGreaterThanOrEqual(0);
+        expect(rect.x + rect.width).toBeLessThanOrEqual(width + 1);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      expect(await item.evaluate((n) => n.scrollWidth <= n.clientWidth + 1)).toBe(true);
+    }
+  }
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Сетка", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
+  await page.getByRole("link", { name: title }).click();
+  const actions = page.getByRole("button", { name: "Действия" });
+  await actions.press("Enter");
+  await expect(page.getByRole("button", { name: "Отметить готовой" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(opener).toBeFocused();
-  await expect(opener.locator("b")).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
-  await page.getByRole("checkbox", { name: "Завершить: " + title }).press("Space");
-  await visitView(page, "Выполненные");
-  await expect(openTask(page, title)).toBeVisible();
+  await expect(actions).toBeFocused();
 });
 
 test("Повторный вход в другой вкладке позволяет сохранить прежний черновик", async ({ page }) => {
   const title = "Черновик после выхода";
-  const input = page.getByRole("textbox", { name: "Новая задача" });
-  await input.fill(title);
+  await page.getByRole("button", { name: "Создать задачу", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Название задачи").fill(title);
+  const submit = dialog.getByRole("button", { name: "Создать задачу" });
   const other = await page.context().newPage();
   await other.goto("/app");
+  await other.getByRole("button", { name: "Меню профиля" }).click();
   await other.getByRole("button", { name: "Выйти", exact: true }).click();
   await expect(other.getByRole("heading", { name: "С возвращением" })).toBeVisible();
+  await submit.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(dialog.getByLabel("Название задачи")).toHaveValue(title);
+  await signup(other);
+  await submit.click();
+  await expect(dialog.getByRole("alert")).toContainText("Аккаунт в браузере изменился");
+  await other.goto("/app/tasks");
+  await expect(other.getByRole("link", { name: title })).toHaveCount(0);
+  await login(other, account);
   await other.close();
-
-  await input.press("Enter");
-  const reauthenticate = page.getByRole("link", { name: "войдите в новой вкладке" });
-  await expect(reauthenticate).toBeVisible();
-  await expect(input).toHaveValue(title);
-  const popup = page.waitForEvent("popup");
-  await reauthenticate.click();
-  const signInPage = await popup;
-  await signup(signInPage);
-  await input.press("Enter");
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Аккаунт в браузере изменился" }).first(),
-  ).toBeVisible();
-  await expect(input).toHaveValue(title);
-  await signInPage.reload();
-  await expect(signInPage.getByRole("region", { name: "Список задач" })).toHaveAttribute(
-    "aria-busy",
-    "false",
-  );
-  await expect(openTask(signInPage, title)).toHaveCount(0);
-  await login(signInPage, account);
-  await signInPage.close();
-  await input.press("Enter");
-  await expect(openTask(page, title)).toBeVisible();
-  await expect(input).toHaveValue("");
-  await expect(reauthenticate).toHaveCount(0);
+  await submit.click();
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
 });
 
-test("Импорт из браузера и JSON отличает одинаковые названия и сохраняет исходник", async ({
+test("Прежние ссылки на личные списки открывают Задачи, в меню профиля доступен выход", async ({
   page,
 }) => {
-  const title = "Одинаковое старое дело";
-  const records = [
-    { id: "task-1650000000000-1", text: title, completed: false },
-    { id: "task-1650000000000-2", text: title, completed: false },
-    { id: "task-1650000000000-3", text: title, completed: true },
-  ];
-  const raw = JSON.stringify(records);
-  const key = "test-todolist.tasks.v1";
-  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key, raw });
-  await page.getByRole("button", { name: "Перенести старый список" }).click();
-  const dialog = page.getByRole("dialog");
-  const file = dialog.getByLabel("Файл старого списка");
-  await file.setInputFiles({
-    name: "damaged.json",
-    mimeType: "application/json",
-    buffer: Buffer.from("["),
-  });
-  await expect(dialog.getByRole("alert")).toContainText("JSON");
-  await expect(dialog.getByRole("button", { name: "Импортировать" })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Найти в этом браузере" }).click();
-  await dialog.getByRole("button", { name: "Импортировать" }).click();
-  await expect(dialog.getByRole("status")).toContainText("Добавлено: 3. Уже перенесено ранее: 0.");
-  await file.setInputFiles({
-    name: "listok-v1.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(raw),
-  });
-  await dialog.getByRole("button", { name: "Импортировать" }).click();
-  await expect(dialog.getByRole("status")).toContainText("Добавлено: 0. Уже перенесено ранее: 3.");
-  await dialog.getByRole("button", { name: "Закрыть", exact: true }).click();
-  await page.reload();
-  await expect(openTask(page, title)).toHaveCount(2);
-  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(raw);
-  await visitView(page, "Выполненные");
-  await expect(openTask(page, title)).toHaveCount(1);
+  for (const query of ["view=inbox", "view=done", "view=search&q=заметка", "priority=high"]) {
+    await page.goto("/app?" + query);
+    await expect(page).toHaveURL(app + "/app/tasks");
+    await expect(page.getByRole("heading", { name: "Задачи", exact: true })).toBeVisible();
+    await expect(page.getByText("Перенести старый список")).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Меню профиля" }).click();
+  await expect(page.getByRole("link", { name: "Личные списки и импорт" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible();
 });

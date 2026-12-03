@@ -7,6 +7,8 @@ for (const width of [360, 768, 1440])
     page.on("pageerror", (error) => errors.push(error.name));
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Дела на своих/);
+    await expect(page.getByRole("link", { name: "TaskManager", exact: true })).toBeVisible();
+    await expect(page.locator("h1")).toHaveCSS("font-family", /Open Sans/);
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     expect(await fits()).toBe(true);
     await page.getByRole("button", { name: "Предстоящие" }).click();
@@ -18,8 +20,16 @@ for (const width of [360, 768, 1440])
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.getByRole("link", { name: "Создать аккаунт", exact: true }).click();
     await expect(page).toHaveURL(/\/signup$/);
+    await expect(page.locator(".tm-access-card > :first-child")).toHaveText("Создайте аккаунт");
     expect(await fits()).toBe(true);
     await page.getByRole("link", { name: "Войти", exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator(".tm-access-card > :first-child")).toHaveText("С возвращением");
+    await expect(
+      page.getByText("Войдите, чтобы продолжить работу со своими задачами."),
+    ).toHaveCount(0);
+    await page.goto("/page-not-found");
+    await expect(page.getByRole("heading", { name: "Страница не найдена" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     expect(errors).toEqual([]);
   });

@@ -1,38 +1,19 @@
 @import "tailwindcss";
 :root {
-  color-scheme: light;
-  --bg: #f8f8f2;
-  --surface: #fffefa;
-  --side: #f2f4ed;
-  --text: #202e27;
-  --muted: #58665c;
-  --line: #d6ddd2;
-  --green: #305e44;
-  --green-hover: #254a35;
-  --on-green: #fffef6;
-  --tint: #e2ecdc;
-  --red: #983e32;
-  --red-bg: #faeae4;
-  --grid: rgba(69, 95, 67, 0.12);
-  --shadow: 0 12px 40px #19322512;
-  --serif: "PT Serif", Georgia, serif;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #172019;
-  --surface: #202b23;
-  --side: #1c271f;
-  --text: #edf1e8;
-  --muted: #b3beb1;
-  --line: #3d4d40;
-  --green: #add2a7;
-  --green-hover: #c6e1bb;
-  --on-green: #192e20;
-  --tint: #324838;
-  --red: #ffb4a1;
-  --red-bg: #482e29;
-  --grid: rgba(174, 199, 168, 0.12);
-  --shadow: 0 14px 40px #0003;
+  --bg: var(--c-bg);
+  --surface: var(--c-surface);
+  --side: var(--c-wash);
+  --line: var(--c-line);
+  --text: var(--c-text);
+  --muted: var(--c-muted);
+  --green: var(--c-accent);
+  --green-hover: var(--c-accent);
+  --on-green: var(--c-accent-foreground);
+  --tint: var(--c-accent-wash);
+  --red: var(--c-late);
+  --red-bg: var(--c-late-wash);
+  --shadow: 0 12px 40px #1419201f;
+  --font-ui: "Open Sans", Arial, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -46,9 +27,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    1rem/1.55 "Inter Variable",
-    Inter,
-    system-ui,
+    1rem/1.55 "Open Sans",
+    Arial,
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -183,68 +163,6 @@ select:focus-visible {
 .wide {
   width: 100%;
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-size: 1.48rem;
-  font-weight: 690;
-  letter-spacing: -0.068em;
-  line-height: 1.2;
-}
-.brand-mark {
-  position: relative;
-  display: inline-block;
-  width: 1.65rem;
-  height: 1.95rem;
-  background: var(--green);
-  clip-path: polygon(0 0, 68% 0, 100% 27%, 100% 100%, 0 100%);
-  border-radius: 0.18rem;
-  transform: rotate(-5deg);
-  flex-shrink: 0;
-}
-.brand-mark:before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 32%;
-  height: 28%;
-  background: #a9c797;
-}
-.brand-mark i {
-  position: absolute;
-  left: 25%;
-  top: 38%;
-  width: 48%;
-  height: 22%;
-  border-left: 2px solid var(--on-green);
-  border-bottom: 2px solid var(--on-green);
-  transform: rotate(-47deg);
-}
-.brand-mark b {
-  position: absolute;
-  left: 22%;
-  width: 56%;
-  bottom: 18%;
-  height: 2px;
-  background: var(--on-green);
-  opacity: 0.75;
-}
-.header-inner {
-  max-width: 79rem;
-  margin: auto;
-  min-height: 78px;
-  padding: 0 3rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.site-header {
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
-}
 .eyebrow {
   display: flex;
   align-items: center;
@@ -256,48 +174,13 @@ select:focus-visible {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.short-rule {
-  width: 1.8rem;
-  border-top: 1px solid currentColor;
-}
-.access-main {
-  min-height: calc(100svh - 79px);
-  padding: 3rem 1rem;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(var(--grid) 1px, transparent 1px) center/14px 14px;
-}
-.auth-card {
-  width: min(100%, 29rem);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  padding: clamp(1.45rem, 4vw, 2.7rem);
-  box-shadow: var(--shadow);
-  overflow-wrap: anywhere;
-}
-.auth-card h1,
 .dialog-title {
-  font: 400 clamp(2rem, 4vw, 2.6rem)/1.15 var(--serif);
+  font: 600 1.5rem/1.3 var(--font-ui);
   letter-spacing: -0.045em;
 }
-.auth-card h1 {
-  margin: 0.8rem 0;
-}
-.auth-card form,
 .fields-stack {
   display: grid;
   gap: 1rem;
-}
-.auth-card form,
-.auth-card > .notice,
-.auth-card > .error-box,
-.auth-card > .text-link,
-.auth-card > .button {
-  margin-top: 1.35rem;
-}
-.auth-card > .text-link {
-  display: inline-flex;
 }
 .field {
   display: grid;
@@ -384,7 +267,7 @@ select:focus-visible {
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: #0c1a13a3;
+  background: #12161d77;
   z-index: 30;
 }
 .dialog-content {
@@ -398,7 +281,7 @@ select:focus-visible {
   overflow: auto;
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 0.9rem;
+  border-radius: 18px;
   box-shadow: var(--shadow);
   padding: 1.7rem;
 }
@@ -437,13 +320,6 @@ select {
   padding-right: 2rem !important;
 }
 @media (max-width: 600px) {
-  .header-inner {
-    padding: 0 1rem;
-    min-height: 65px;
-  }
-  .access-main {
-    min-height: calc(100svh - 66px);
-  }
   .dialog-content {
     padding: 1.25rem;
   }

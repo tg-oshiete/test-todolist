@@ -3,6 +3,7 @@ import { expect, request, test, type APIRequestContext } from "@playwright/test"
 import { createClient } from "@supabase/supabase-js";
 import { settings } from "../../src/lib/config";
 import type { Database } from "../../src/lib/database.types";
+import type { ManagerData } from "../../src/lib/taskmanager/model";
 import { api, app, credentials, letter } from "./helpers";
 
 function publicClient() {
@@ -282,6 +283,115 @@ test.describe("Политики доступа в локальном Supabase", 
           .insert({ user_id: owner.userId, source_hash: "0".repeat(64) })
       ).error?.code,
     ).toBe("42501");
+  });
+
+  test("Ранее отключённые напоминания показывают обе группы задач владельцу", async ({ page }) => {
+    const preferences = await owner.db
+      .from("notification_preferences")
+      .upsert(
+        ["today", "overdue"].map((kind) => ({ kind, enabled: false, user_id: owner.userId })),
+      );
+    expect(preferences.error).toBeNull();
+    const response = await owner.http.get("/api/workspace/board?zone=Europe%2FMoscow");
+    expect(response.ok()).toBe(true);
+    const board: ManagerData = await response.json();
+    const tasks = await owner.db.from("tasks").insert([
+      { title: "Забрать материалы", due_date: board.today },
+      { title: "Утвердить смету", due_date: "2020-01-01" },
+    ]);
+    expect(tasks.error).toBeNull();
+    await page.context().addCookies((await owner.http.storageState()).cookies);
+    await page.goto("/app");
+    await page.getByRole("button", { name: "Уведомления" }).click();
+    const panel = page.getByRole("region", { name: "Напоминания в приложении" });
+    await expect(
+      panel
+        .getByRole("region", { name: "Со сроком сегодня" })
+        .getByRole("link", { name: /Забрать материалы/ }),
+    ).toBeVisible();
+    await expect(
+      panel
+        .getByRole("region", { name: "Просроченные задачи" })
+        .getByRole("link", { name: /Утвердить смету/ }),
+    ).toBeVisible();
+    const check = await second.db
+      .from("notification_preferences")
+      .select("kind")
+      .eq("user_id", owner.userId);
+    expect(check.error).toBeNull();
+    expect(check.data).toEqual([]);
+  });
+
+  test("Сохранение из прежней формы обновляет задачу и сохраняет архивное значение критериев", async () => {
+    const path = "/api/workspace/board";
+    const original = rows(
+      await owner.db
+        .from("tasks")
+        .insert({ title: "Подготовить чертёж", acceptance: "Согласовано с заказчиком" })
+        .select("id,updated_at")
+        .single(),
+    );
+    const board: ManagerData = await (await owner.http.get(path)).json();
+    const task = board.tasks.find((item) => item.id === original.id);
+    expect(task).toBeDefined();
+    expect(task).not.toHaveProperty("acceptance");
+    const result = await owner.http.post(path, {
+      data: {
+        op: "editTask",
+        id: original.id,
+        version: original.updated_at,
+        fields: {
+          title: "Проверить чертёж",
+          description: "",
+          due: null,
+          project: null,
+          status: "todo",
+          tag: "",
+          priority: "normal",
+          acceptance: "Прежняя форма",
+        },
+      },
+    });
+    expect(result.status()).toBe(200);
+    expect((await result.json()).task).not.toHaveProperty("acceptance");
+    expect(
+      rows(await owner.db.from("tasks").select("title,acceptance").eq("id", original.id).single()),
+    ).toEqual({ title: "Проверить чертёж", acceptance: "Согласовано с заказчиком" });
+  });
+
+  test("Доска изолирует аккаунты и сохраняет один комментарий при повторной отправке", async () => {
+    const url = "/api/workspace/board";
+    const { task } = await projectAndTask(owner);
+    const body = {
+      op: "comment",
+      id: task.id,
+      version: task.updated_at,
+      commentId: randomUUID(),
+      text: "Принято",
+    };
+    const otherBoard = await second.http.get(url);
+    expect(otherBoard.status()).toBe(200);
+    const snapshot = await otherBoard.json();
+    expect(snapshot.tasks.map((t: { id: string }) => t.id)).not.toContain(task.id);
+    expect((await second.http.post(url, { data: body })).status()).toBe(409);
+    expect(
+      (
+        await owner.http.post(url, { data: body, headers: { "X-Listok-Account": second.userId } })
+      ).status(),
+    ).toBe(412);
+    expect((await owner.http.post(url, { data: body })).status()).toBe(200);
+    const repeat = await owner.http.post(url, { data: body });
+    expect(repeat.status()).toBe(200);
+    const confirmed = await repeat.json();
+    expect(confirmed.task.comments).toHaveLength(1);
+    expect(confirmed.task.comments[0].author).toBe(owner.userId);
+    expect(
+      (
+        await owner.http.post(url, {
+          data: { ...body, commentId: randomUUID(), text: "Устаревший черновик" },
+        })
+      ).status(),
+    ).toBe(409);
   });
 
   test("Сервер проверяет сессию, владельца, версию записи и подтверждает повторное создание", async () => {

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8fb">
-  <title>Список задач · Листок</title>
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Список задач · TaskManager</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
@@ -13,8 +13,8 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
-        Листок
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 12 4 4L17 5m-6 10 2 2L23 7"/></svg></span>
+        TaskManager
       </div>
       <span class="storage-status">
         <span class="device-icon" aria-hidden="true"></span>
@@ -49,7 +49,7 @@
 
     <section class="list-card card" aria-labelledby="list-heading">
       <div class="list-header">
-        <h2 id="list-heading">Мои задачи</h2>
+        <h2 id="list-heading">Задачи</h2>
         <div class="progress-info">
           <span id="progress-label" aria-live="polite" aria-atomic="true">Выполнено 0 из 0</span>
           <span class="progress-track" aria-hidden="true"><span id="progress-fill"></span></span>
@@ -57,20 +57,15 @@
       </div>
       <ul id="task-list" aria-labelledby="list-heading"></ul>
       <div id="empty-state" class="empty-state" hidden>
-        <div class="paper-art" aria-hidden="true">
-          <div class="notepad">
-            <i></i><i></i><i></i>
-          </div>
-          <span class="paper-check">✓</span>
-        </div>
+        <span class="empty-icon" aria-hidden="true">✓</span>
         <h3>Пока нет задач</h3>
         <p>Добавьте первую задачу в поле выше.</p>
       </div>
       <noscript><p class="no-script">Для работы списка включите JavaScript в браузере.</p></noscript>
     </section>
     <section class="export-card card" aria-labelledby="export-heading">
-      <h2 id="export-heading">Перенос в новый Листок</h2>
-      <p>Скачайте копию задач. В новом аккаунте выберите «Перенести старый список» и загрузите файл.</p>
+      <h2 id="export-heading">Перенос в аккаунт TaskManager</h2>
+      <p>Скачайте копию задач в формате JSON.</p>
       <button class="add-button" id="export-tasks" type="button">Скачать JSON</button>
       <p role="status" id="export-result"></p>
     </section>

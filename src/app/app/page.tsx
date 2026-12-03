@@ -1,22 +1,17 @@
-import { Protected } from "@/components/protected";
-import { Workspace } from "@/components/workspace";
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Мои задачи" };
+import { redirect } from "next/navigation";
+import { ManagerScreen } from "@/components/taskmanager/screen";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { notice } = await searchParams;
+  const params = await searchParams;
+  if (["view", "q", "project", "priority", "offset"].some((key) => key in params))
+    redirect("/app/tasks");
   return (
-    <Protected>
-      {(email, userId) => (
-        <Workspace
-          email={email}
-          userId={userId}
-          initialNotice={notice === "password" ? "Новый пароль сохранён." : ""}
-        />
-      )}
-    </Protected>
+    <ManagerScreen
+      page="overview"
+      notice={params.notice === "password" ? "Новый пароль сохранён." : undefined}
+    />
   );
 }
