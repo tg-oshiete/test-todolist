@@ -6,7 +6,8 @@ for (const width of [360, 768, 1440])
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.name));
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Дела на своих/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Личный планировщик задач.");
+    await expect(page.getByRole("link", { name: /^(Пример списка|Возможности)$/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "TaskManager", exact: true })).toBeVisible();
     await expect(page.locator("h1")).toHaveCSS("font-family", /Open Sans/);
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -18,7 +19,9 @@ for (const width of [360, 768, 1440])
     await page.getByRole("button", { name: "Включить тёмную тему" }).click();
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await page.getByRole("link", { name: "Создать аккаунт", exact: true }).click();
+    const signup = page.getByRole("link", { name: "Создать аккаунт", exact: true });
+    await expect(signup.locator("svg")).toHaveCount(0);
+    await signup.click();
     await expect(page).toHaveURL(/\/signup$/);
     await expect(page.locator(".tm-access-card > :first-child")).toHaveText("Создайте аккаунт");
     expect(await fits()).toBe(true);
